@@ -1,0 +1,19 @@
+-- SELECT
+-- * FROM
+-- (SELECT * FROM orders o JOIN customer c ON o.cust_id = c.id) t
+-- JOIN product p
+-- ON t.product_id = p.id
+-- left join t3
+-- on t3.id = t.id
+-- where t3.id is null and t3.uid > 0
+
+select
+    t1.*
+    ,t2.uid
+    ,t4.name
+from t1
+left join
+(select t2.uid from t2  inner join t3 on t2.id = t3.id) a
+on t1.id = a.uid
+left  join t4
+on t1.id = t4.id
