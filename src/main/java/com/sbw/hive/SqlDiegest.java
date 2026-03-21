@@ -21,7 +21,6 @@ public class SqlDiegest extends SqlShuttle {
         return whereInfos;
     }
 
-
     // 获取连接数量的方法
     public int getJoinCount() {
         return joinCount;

@@ -17,3 +17,6 @@ left join
 on t1.id = a.uid
 left  join t4
 on t1.id = t4.id
+;
+
+select * from table1 where id in (select id from table2 where id = 1);

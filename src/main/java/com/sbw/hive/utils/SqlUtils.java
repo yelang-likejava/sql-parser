@@ -1,36 +1,117 @@
 package com.sbw.hive.utils;
 
-/**
- * SQL处理工具类
- */
+import java.util.ArrayList;
+import java.util.List;
+
 public class SqlUtils {
-    
-    /**
-     * 去除SQL中的注释并将换行符替换为空格
-     * 
-     * @param sql 原始SQL字符串
-     * @return 处理后的SQL字符串
-     */
+
     public static String removeCommentsAndLineBreaks(String sql) {
         if (sql == null || sql.isEmpty()) {
             return sql;
         }
-        
-        // 处理多行注释 /* ... */
+
         String result = sql.replaceAll("/\\*[\\s\\S]*?\\*/", " ");
-        
-        // 处理单行注释 -- ....
         result = result.replaceAll("--.*", " ");
-        
-        // 将换行符替换为空格
         result = result.replaceAll("[\\r\\n]+", " ");
-        
-        // 将多个连续空格替换为单个空格
         result = result.replaceAll("\\s+", " ");
-        
-        // 去除首尾空格
-        result = result.trim();
-        
-        return result;
+        return result.trim();
+    }
+
+    public static List<String> splitStatements(String sql) {
+        List<String> statements = new ArrayList<>();
+        if (sql == null || sql.trim().isEmpty()) {
+            return statements;
+        }
+
+        StringBuilder current = new StringBuilder();
+        boolean inSingleQuote = false;
+        boolean inDoubleQuote = false;
+        boolean inBacktickQuote = false;
+        boolean inLineComment = false;
+        boolean inBlockComment = false;
+
+        for (int i = 0; i < sql.length(); i++) {
+            char currentChar = sql.charAt(i);
+            char nextChar = i + 1 < sql.length() ? sql.charAt(i + 1) : '\0';
+
+            if (inLineComment) {
+                current.append(currentChar);
+                if (currentChar == '\n' || currentChar == '\r') {
+                    inLineComment = false;
+                }
+                continue;
+            }
+
+            if (inBlockComment) {
+                current.append(currentChar);
+                if (currentChar == '*' && nextChar == '/') {
+                    current.append(nextChar);
+                    i++;
+                    inBlockComment = false;
+                }
+                continue;
+            }
+
+            if (!inSingleQuote && !inDoubleQuote && !inBacktickQuote) {
+                if (currentChar == '-' && nextChar == '-') {
+                    current.append(currentChar).append(nextChar);
+                    i++;
+                    inLineComment = true;
+                    continue;
+                }
+                if (currentChar == '/' && nextChar == '*') {
+                    current.append(currentChar).append(nextChar);
+                    i++;
+                    inBlockComment = true;
+                    continue;
+                }
+            }
+
+            if (currentChar == '\'' && !inDoubleQuote && !inBacktickQuote) {
+                current.append(currentChar);
+                if (inSingleQuote && nextChar == '\'') {
+                    current.append(nextChar);
+                    i++;
+                } else {
+                    inSingleQuote = !inSingleQuote;
+                }
+                continue;
+            }
+
+            if (currentChar == '"' && !inSingleQuote && !inBacktickQuote) {
+                current.append(currentChar);
+                if (inDoubleQuote && nextChar == '"') {
+                    current.append(nextChar);
+                    i++;
+                } else {
+                    inDoubleQuote = !inDoubleQuote;
+                }
+                continue;
+            }
+
+            if (currentChar == '`' && !inSingleQuote && !inDoubleQuote) {
+                current.append(currentChar);
+                inBacktickQuote = !inBacktickQuote;
+                continue;
+            }
+
+            if (currentChar == ';' && !inSingleQuote && !inDoubleQuote && !inBacktickQuote) {
+                String statement = current.toString().trim();
+                if (!statement.isEmpty()) {
+                    statements.add(statement);
+                }
+                current.setLength(0);
+                continue;
+            }
+
+            current.append(currentChar);
+        }
+
+        String trailingStatement = current.toString().trim();
+        if (!trailingStatement.isEmpty()) {
+            statements.add(trailingStatement);
+        }
+
+        return statements;
     }
 }
